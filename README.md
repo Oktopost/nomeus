@@ -6,20 +6,22 @@ Shared ESLint and Prettier configuration for Oktopost Vue 3 projects.
 
 The package is published to GitHub Packages, so the project needs `@oktopost:registry=https://npm.pkg.github.com` in its `.npmrc`.
 
-ESLint, its Vue and Prettier plugins and Prettier are peer dependencies: the project installs and updates them itself.
-
 ```sh
-pnpm add -D @oktopost/eslint-plugin-nomeus eslint eslint-plugin-vue vue-eslint-parser eslint-config-prettier prettier
+pnpm add -D --save-exact @oktopost/eslint-plugin-nomeus
 ```
 
-| Peer                     | Range                                                 |
-| ------------------------ | ----------------------------------------------------- |
-| `eslint`                 | `^10.15.0`                                            |
-| `eslint-plugin-vue`      | `^10.8.0` (needs `vue-eslint-parser` as its own peer) |
-| `eslint-config-prettier` | `^10.1.8`                                             |
-| `prettier`               | `^3.8.0`, optional, only for `prettier.config.js`     |
+The package brings ESLint, Prettier, `eslint-plugin-vue`, `eslint-config-prettier` and `vue-eslint-parser` at exact versions, so every project lints and formats with the same ones. Do not add them to the project's own `devDependencies`: a second entry brings a second version.
 
-The `eslint` floor is a security floor: 10.15.0 is the first release outside the `minimatch` advisory range. pnpm only warns about an unmet peer, so keep the project's own `eslint` at or above it.
+npm links the `eslint` and `prettier` commands by itself. pnpm hides the dependencies of a dependency, so a pnpm project also needs this in `pnpm-workspace.yaml`:
+
+```yaml
+publicHoistPattern:
+    - eslint
+    - prettier
+    - vue-eslint-parser
+```
+
+If another dependency brings its own Prettier or ESLint, pnpm hoists only one of the versions. Check that `pnpm exec prettier --version` and `pnpm exec eslint --version` print the versions from this `package.json`.
 
 ## ESLint
 
@@ -87,13 +89,15 @@ Or, without a file, in `package.json`:
 ## Upgrading from 1.x
 
 - Vue 2 support is gone. The default export is the Vue 3 config. `createConfig()` and `createConfig(3)` return it; any other argument throws.
-- ESLint, `eslint-plugin-vue`, `eslint-config-prettier` and Prettier are no longer bundled. Add them, and `vue-eslint-parser`, to the project's `devDependencies`. Projects that relied on nomeus for the `eslint` or `prettier` commands lose them until they do, and npm projects with `legacy-peer-deps=true` get no peer installed automatically.
+- Remove `eslint`, `prettier`, `eslint-plugin-vue`, `eslint-config-prettier` and `vue-eslint-parser` from the project's `devDependencies`, and add `publicHoistPattern` in a pnpm project (see [Install](#install)). 2.0.0 asked for them as peer dependencies; since 2.1.0 the package brings them again.
 - `vue/html-closing-bracket-newline` is gone from the rules. It never applied: `eslint-config-prettier` turned it off.
 
 ## Releasing
 
+An ESLint, Prettier or plugin update is a release of this package: change the version in `dependencies`, release, then raise nomeus in the projects.
+
 1. Set `version` in `package.json` and merge to `main`.
-2. Push a tag with the same version (`2.0.0`, no `v`) on a commit of `main`. The Node.js Package workflow checks the tag against `package.json` and `main`, runs lint and tests, and publishes. A prerelease version (`2.1.0-beta.1`) is published under the `next` dist-tag.
+2. Push a tag with the same version (`2.1.0`, no `v`) on a commit of `main`. The Node.js Package workflow checks the tag against `package.json` and `main`, runs lint and tests, and publishes. A prerelease version (`2.2.0-beta.1`) is published under the `next` dist-tag.
 
 ## IDE setup
 
